@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AeroBlu — Voice of Customer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+  <div class="app">
+
+    <!-- ── SIDEBAR SINISTRA ─────────────────────────────────────── -->
+    <aside class="sidebar">
+      <div class="sidebar-logo">
+        <div class="logo-icon-wrap">✈</div>
+        <div>
+          <div class="logo-name">AeroBlu</div>
+          <div class="logo-sub">Voice of Customer</div>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-label">File Trascrizioni</div>
+        <select id="file-select" class="select">
+          <option value="">— Seleziona file —</option>
+        </select>
+        <div class="upload-row">
+          <label class="btn-upload" title="Carica nuovo file XLSX/CSV">
+            ↑ Carica file
+            <input type="file" id="file-upload" accept=".xlsx,.xls,.csv" hidden>
+          </label>
+          <button id="reload-files" class="btn btn-ghost">↻</button>
+        </div>
+        <div id="upload-status" style="display:none" class="upload-status"></div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-label">Periodo</div>
+        <div class="date-group">
+          <label class="date-lbl">Da</label>
+          <input type="date" id="date-from" class="input-date">
+          <label class="date-lbl">A</label>
+          <input type="date" id="date-to" class="input-date">
+        </div>
+        <button id="load-data" class="btn btn-primary" disabled>⏳ Carica dati</button>
+      </div>
+
+
+      <div id="analyze-section" class="sidebar-section" style="display:none">
+        <div class="sidebar-label">Analisi Rapide</div>
+        <div class="quick-btns">
+          <button class="btn-analysis" data-type="topics">📌 Topic</button>
+          <button class="btn-analysis" data-type="sentiment">😊 Sentiment</button>
+          <button class="btn-analysis" data-type="frustration">😤 Frustrazione</button>
+          <button class="btn-analysis" data-type="unresolved">⚠️ Irrisolti</button>
+          <button class="btn-analysis" data-type="anomalies">🔍 Anomalie</button>
+          <button class="btn-analysis" data-type="quality">⭐ Operatori</button>
+          <button class="btn-analysis" data-type="summary">📋 Sintesi</button>
+        </div>
+        <button id="analyze-all" class="btn btn-primary mt-8">✨ Analizza tutto</button>
+      </div>
+
+    </aside>
+
+    <!-- ── MAIN CONTENT ───────────────────────────────────────────── -->
+    <main class="main">
+      <div class="main-header">
+        <div>
+          <h1 class="main-title">Dashboard VoC</h1>
+          <p class="main-sub">Analisi trascrizioni call center AeroBlu</p>
+        </div>
+        <span id="status-badge" class="badge badge-idle">Nessun file caricato</span>
+      </div>
+
+      <div id="stats-section" class="stats-row" style="display:none">
+        <div class="stat-card-main">
+          <div class="stat-card-icon">📞</div>
+          <div>
+            <div class="stat-card-value" id="stat-total">—</div>
+            <div class="stat-card-lbl">Chiamate totali</div>
+          </div>
+        </div>
+        <div class="stat-card-main">
+          <div class="stat-card-icon">🎯</div>
+          <div>
+            <div class="stat-card-value" id="stat-filtered">—</div>
+            <div class="stat-card-lbl">Nel periodo</div>
+          </div>
+        </div>
+        <div class="stat-card-main">
+          <div class="stat-card-icon">📅</div>
+          <div>
+            <div class="stat-card-value" id="stat-days">—</div>
+            <div class="stat-card-lbl">Giorni coperti</div>
+          </div>
+        </div>
+        <div class="stat-card-main">
+          <div class="stat-card-icon">🏷️</div>
+          <div>
+            <div class="stat-card-value" id="stat-cats">—</div>
+            <div class="stat-card-lbl">Categorie</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabs-bar">
+        <button class="tab-btn active" data-tab="topics">📌 Topic</button>
+        <button class="tab-btn" data-tab="sentiment">😊 Sentiment</button>
+        <button class="tab-btn" data-tab="frustration">😤 Frustrazione</button>
+        <button class="tab-btn" data-tab="unresolved">⚠️ Irrisolti</button>
+        <button class="tab-btn" data-tab="anomalies">🔍 Anomalie</button>
+        <button class="tab-btn" data-tab="quality">⭐ Operatori</button>
+        <button class="tab-btn" data-tab="summary">📋 Sintesi</button>
+      </div>
+
+      <div class="panels">
+        <div class="tab-panel active" id="panel-topics">
+          <div class="panel-header">
+            <h2>📌 Topic Ricorrenti</h2>
+            <button class="btn btn-run" data-type="topics">▶ Analizza</button>
+          </div>
+          <div class="result-area" id="result-topics">
+            <div class="empty-state es-topics">
+              <div class="empty-hero">
+                <div class="empty-icon-wrap">📌</div>
+                <h3>Topic Ricorrenti</h3>
+                <p>Identifica i <strong>10 problemi più frequenti</strong> nelle chiamate: occorrenze, urgenza, esempi concreti e raccomandazioni operative.</p>
+              </div>
+              <ul class="empty-bullets">
+                <li><span class="empty-check">✓</span>Distribuzione per macro-categoria</li>
+                <li><span class="empty-check">✓</span>Urgenza per ogni topic (Alta / Media / Bassa)</li>
+                <li><span class="empty-check">✓</span>Azioni prioritarie per ridurre il volume</li>
+              </ul>
+              <div class="empty-footer">
+                <button class="btn-empty-run btn-run" data-type="topics">▶ Avvia analisi</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="panel-sentiment">
+          <div class="panel-header">
+            <h2>😊 Sentiment Clienti</h2>
+            <button class="btn btn-run" data-type="sentiment">▶ Analizza</button>
+          </div>
+          <div class="result-area" id="result-sentiment">
+            <div class="empty-state es-sentiment">
+              <div class="empty-hero">
+                <div class="empty-icon-wrap">😊</div>
+                <h3>Sentiment Clienti</h3>
+                <p>Analizza lo <strong>stato emotivo</strong> dei clienti durante le chiamate e stima il Net Promoter Score.</p>
+              </div>
+              <ul class="empty-bullets">
+                <li><span class="empty-check">✓</span>Classificazione: Molto positivo → Molto negativo</li>
+                <li><span class="empty-check">✓</span>Driver principali di sentiment negativo e positivo</li>
+                <li><span class="empty-check">✓</span>Clienti a rischio abbandono (churn)</li>
+              </ul>
+              <div class="empty-footer">
+                <button class="btn-empty-run btn-run" data-type="sentiment">▶ Avvia analisi</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="panel-frustration">
+          <div class="panel-header">
+            <h2>😤 Frustrazione — Operatore vs Azienda</h2>
+            <button class="btn btn-run" data-type="frustration">▶ Analizza</button>
+          </div>
+          <div class="result-area" id="result-frustration">
+            <div class="empty-state es-frustration">
+              <div class="empty-hero">
+                <div class="empty-icon-wrap">😤</div>
+                <h3>Frustrazione — Operatore vs Azienda</h3>
+                <p>Distingue se la frustrazione del cliente è diretta verso <strong>l'operatore</strong> o verso <strong>le policy aziendali</strong>.</p>
+              </div>
+              <ul class="empty-bullets">
+                <li><span class="empty-check">✓</span>Percentuale per categoria di destinatario</li>
+                <li><span class="empty-check">✓</span>I 5 casi più critici</li>
+                <li><span class="empty-check">✓</span>Raccomandazioni separate per HR e management</li>
+              </ul>
+              <div class="empty-footer">
+                <button class="btn-empty-run btn-run" data-type="frustration">▶ Avvia analisi</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="panel-unresolved">
+          <div class="panel-header">
+            <h2>⚠️ Casi Irrisolti con Priorità</h2>
+            <button class="btn btn-run" data-type="unresolved">▶ Analizza</button>
+          </div>
+          <div class="result-area" id="result-unresolved">
+            <div class="empty-state es-unresolved">
+              <div class="empty-hero">
+                <div class="empty-icon-wrap">⚠️</div>
+                <h3>Casi Irrisolti con Priorità</h3>
+                <p>Elenca tutte le chiamate in cui il problema <strong>non è stato risolto</strong> durante la telefonata, con priorità di intervento.</p>
+              </div>
+              <ul class="empty-bullets">
+                <li><span class="empty-check">✓</span>Tabella con ID, problema e azione suggerita</li>
+                <li><span class="empty-check">✓</span>Priorità: 🔴 Alta / 🟡 Media / 🟢 Bassa</li>
+                <li><span class="empty-check">✓</span>Raccomandazioni per migliorare l'FCR</li>
+              </ul>
+              <div class="empty-footer">
+                <button class="btn-empty-run btn-run" data-type="unresolved">▶ Avvia analisi</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="panel-anomalies">
+          <div class="panel-header">
+            <h2>🔍 Anomalie e Segnali d'Allerta</h2>
+            <button class="btn btn-run" data-type="anomalies">▶ Analizza</button>
+          </div>
+          <div class="result-area" id="result-anomalies">
+            <div class="empty-state es-anomalies">
+              <div class="empty-hero">
+                <div class="empty-icon-wrap">🔍</div>
+                <h3>Anomalie e Segnali d'Allerta</h3>
+                <p>Individua <strong>picchi insoliti</strong>, disservizi sistemici e segnali che richiedono intervento urgente.</p>
+              </div>
+              <ul class="empty-bullets">
+                <li><span class="empty-check">✓</span>Problemi segnalati da più clienti contemporaneamente</li>
+                <li><span class="empty-check">✓</span>Richieste di escalation anomale</li>
+                <li><span class="empty-check">✓</span>Segnali d'allerta con intervento entro 48h</li>
+              </ul>
+              <div class="empty-footer">
+                <button class="btn-empty-run btn-run" data-type="anomalies">▶ Avvia analisi</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="panel-quality">
+          <div class="panel-header">
+            <h2>⭐ Qualità Operatori</h2>
+            <button class="btn btn-run" data-type="quality">▶ Analizza</button>
+          </div>
+          <div class="result-area" id="result-quality">
+            <div class="empty-state es-quality">
+              <div class="empty-hero">
+                <div class="empty-icon-wrap">⭐</div>
+                <h3>Qualità Operatori</h3>
+                <p>Valuta la <strong>performance del team</strong> del call center su empatia, accuratezza e risoluzione.</p>
+              </div>
+              <ul class="empty-bullets">
+                <li><span class="empty-check">✓</span>Profili operatore: eccellente / nella media / da formare</li>
+                <li><span class="empty-check">✓</span>Best practice da replicare nel team</li>
+                <li><span class="empty-check">✓</span>Piano di formazione con 5 moduli prioritari</li>
+              </ul>
+              <div class="empty-footer">
+                <button class="btn-empty-run btn-run" data-type="quality">▶ Avvia analisi</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="panel-summary">
+          <div class="panel-header">
+            <h2>📋 Sintesi Management</h2>
+            <button class="btn btn-run" data-type="summary">▶ Analizza</button>
+          </div>
+          <div class="result-area" id="result-summary">
+            <div class="empty-state es-summary">
+              <div class="empty-hero">
+                <div class="empty-icon-wrap">📋</div>
+                <h3>Sintesi Management</h3>
+                <p>Report esecutivo completo per il <strong>Direttore Customer Experience</strong> con KPI, problemi critici e action plan.</p>
+              </div>
+              <ul class="empty-bullets">
+                <li><span class="empty-check">✓</span>KPI del periodo e trend emergenti</li>
+                <li><span class="empty-check">✓</span>Top 5 opportunità di miglioramento</li>
+                <li><span class="empty-check">✓</span>Action plan con 8+ azioni concrete e owner</li>
+              </ul>
+              <div class="empty-footer">
+                <button class="btn-empty-run btn-run" data-type="summary">▶ Avvia analisi</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ── CHAT DESTRA ────────────────────────────────────────────── -->
+    <aside class="right-panel" id="right-panel">
+      <div class="right-header">
+        <div class="right-header-info">
+          <div class="right-title">✈ Chat AI</div>
+          <div class="right-sub">Domande libere sulle trascrizioni</div>
+        </div>
+        <button class="right-toggle" id="right-toggle" title="Espandi">⤢</button>
+      </div>
+
+      <div id="chat-messages" class="chat-messages">
+        <div class="chat-welcome">
+          <div class="chat-welcome-icon">✈</div>
+          <h3>Chat con le trascrizioni</h3>
+          <p>Carica un file e fai domande specifiche sulle chiamate.</p>
+        </div>
+      </div>
+
+      <div class="chat-input-area">
+        <div class="chat-suggestions">
+          <button class="suggestion-btn" data-q="Quali sono i problemi più urgenti da risolvere?">⚡ Problemi urgenti</button>
+          <button class="suggestion-btn" data-q="Quali chiamate sono state più critiche?">🔥 Chiamate critiche</button>
+          <button class="suggestion-btn" data-q="Descrivimi il profilo del cliente tipo che chiama AeroBlu">👤 Profilo cliente</button>
+          <button class="suggestion-btn" data-q="Ci sono pattern sistemici che si ripetono in più chiamate?">🔍 Pattern sistemici</button>
+        </div>
+        <div class="chat-input-row">
+          <textarea id="chat-input" class="chat-textarea" placeholder="Scrivi una domanda…" rows="2"></textarea>
+          <button id="chat-send" class="btn btn-primary chat-send-btn">Invia ↗</button>
+        </div>
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- Progress overlay -->
+  <div id="progress-overlay" class="progress-overlay" style="display:none">
+    <div class="progress-card">
+      <div class="spinner"></div>
+      <div class="progress-msg" id="progress-msg">Analisi in corso…</div>
+      <div class="progress-sub" id="progress-sub"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
